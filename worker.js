@@ -13,9 +13,9 @@ async function start({ bundle, prefix }) {
   FS.mount(FS.filesystems.IDBFS, {}, "/kept");
   const sync = (load) => new Promise((done, fail) => FS.syncfs(load, (e) => (e ? fail(e) : done())));
   await sync(true).catch(() => say("This browser doesn't keep files, so changes are lost when you close it."));
-  const solve = new Function(FS.readFile("/program/solver.js", { encoding: "utf8" }) + "; return solve;")();
   python.runPython("import sys; sys.path.insert(0, '/program')");
   const program = python.pyimport("boot");
+  const solve = new Function(program.solver_script() + "; return solve;")();
   say("Preparing five weeks of made-up deliveries. This takes longest the first time each day…");
   await new Promise((r) => setTimeout(r)); // let the message out before Python takes over
   program.start((question) => JSON.stringify(solve(JSON.parse(question))), "/kept", prefix);
