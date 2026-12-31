@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Delivery trade-offs</title>
+<meta name="description" content="Push one goal of a delivery day up and see what it costs the others.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%232e2f33'/%3E%3Crect x='8' y='6' width='3' height='20' fill='%2398999d'/%3E%3Crect x='21' y='6' width='3' height='20' fill='%2398999d'/%3E%3Crect x='5' y='9' width='9' height='6' rx='1.5' fill='%23f8983c'/%3E%3Crect x='18' y='18' width='9' height='6' rx='1.5' fill='%23f8983c'/%3E%3C/svg%3E">
+<link rel="preload" href="fonts/barlow-semi-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#desk">Go to the desk</a>
+<header class="top">
+  <strong>Delivery trade-offs</strong>
+  <nav aria-label="On this page">
+    <a href="#desk">The desk</a><a href="#prices">What it costs</a><a href="#equations">The equations</a><a href="#simplex">Simplex</a><a href="#road">Paper and road</a>
+  </nav>
+  <a class="button small" href="fleet-model.xlsx" download><svg><use href="#i-download"/></svg>Excel file</a>
+</header>
+
+<main>
+<section id="desk" class="first">
+  <div class="lead">
+    <h1>Push one goal up and watch the others drop</h1>
+    <p><span id="intro-count">45 customers and 11 trucks</span>, one working day. No plan is best at everything: a cheaper day ends later, an earlier one needs more trucks. All customers and places here are made up.</p>
+  </div>
+
+  <div class="board">
+    <div class="mapbox">
+      <svg id="map" viewBox="18 24 800 594" role="group" aria-label="Map of the towns, roads and trucks"></svg>
+      <div class="legend" id="legend"></div>
+      <div class="busy" id="busy" role="status" aria-live="polite"></div>
+    </div>
+    <div class="day">
+      <div class="clockrow">
+        <button class="round" id="play" type="button" aria-label="Pause the day"></button>
+        <output class="clock" id="clock">08:00</output>
+        <input type="range" id="time" min="480" max="1050" step="1" value="480" aria-label="Time of the day">
+      </div>
+      <div class="gantt" id="gantt"></div>
+      <div class="keys"><span><i class="k load"></i>Loading</span><span><i class="k drive"></i>Driving</span><span><i class="k drop"></i>Unloading</span></div>
+      <p class="hint" id="day-hint">Choose a truck to follow it on the map.</p>
+    </div>
+  </div>
+
+  <div class="console" aria-label="What matters today">
+    <div class="consolehead">
+      <h2>What matters today?</h2>
+      <p id="verdict" aria-live="polite"></p>
+      <button class="button dark" id="reset" type="button"><svg><use href="#i-refresh-cw"/></svg>A bit of everything</button>
+    </div>
+    <div class="faders" id="faders"></div>
+    <details class="limits" id="limits">
+      <summary><svg><use href="#i-settings"/></svg>Change the limits: trucks, loading positions, hours, prices</summary>
+      <div class="limitgrid" id="limitgrid"></div>
+      <p id="closed-roads">Choose a road on the map to close it, for example after a flood.</p>
+    </details>
+  </div>
+</section>
+
+<section id="prices">
+  <h2>What each goal costs the others</h2>
+  <p class="wide">Every row gives one goal all the attention. White is as good as it gets, orange is the price that is paid for it. No row stays white. Choose a row to put that plan on the desk.</p>
+  <div class="scroll"><table class="heat" id="heat"></table></div>
+
+  <div class="two">
+    <div>
+      <h3>Plans that can't be beaten</h3>
+      <p>Each dot is a plan that carries every order. On the orange line you can only win on one side by losing on the other. Every other dot is beaten by a plan on the line, when only these two things count.</p>
+      <div class="pickrow"><label>Across <select id="ax"></select></label><label>Up <select id="ay"></select></label></div>
+    </div>
+    <figure class="chart"><svg id="scatter" viewBox="0 0 640 420" role="group" aria-label="Plans compared on two goals"></svg><figcaption id="scatter-note"></figcaption></figure>
+  </div>
+</section>
+
+<section id="equations">
+  <h2>The equations behind the desk</h2>
+  <p class="wide">A computer can't aim for "a good day". It needs one number to make as small as possible, and a list of things that may never happen. These are the ones for the plan that is on the desk now.</p>
+  <h3>Objective function: make Z as small as possible</h3>
+  <div class="formula" id="objective"></div>
+  <div class="scroll"><table class="plain" id="terms"></table></div>
+  <h3>Constraints: what every plan has to keep</h3>
+  <div class="scroll"><table class="plain" id="constraints"></table></div>
+  <div class="two">
+    <div>
+      <h3>Too many plans to try them all</h3>
+      <p>The unknowns are yes or no questions: does truck <i>k</i> drive from customer <i>i</i> straight to customer <i>j</i>? This small day has <b id="unknowns"></b> of them. 45 customers alone can be put in a sequence in as many ways as a 1 with 56 zeros.</p>
+      <p>So the planner starts with a plan, takes a few customers out, puts them back where they cost least, and keeps the result when Z drops. It finds a very good plan quickly. It doesn't prove that no better one exists.</p>
+      <button class="button" id="search" type="button"><svg><use href="#i-play"/></svg>Search again from nothing</button>
+    </div>
+    <figure class="chart"><svg id="trace" viewBox="0 0 640 300" role="img" aria-label="How Z drops during a search"></svg><figcaption id="trace-note">Press the button to see Z drop while it searches.</figcaption></figure>
+  </div>
+</section>
+
+<section id="simplex">
+  <h2>Simplex, corner by corner</h2>
+  <p class="wide">Leave out who comes after whom, only count trips, and the day becomes a linear program. That one can be solved exactly, with the two-phase primal simplex method. Start with two unknowns, because those fit in a drawing.</p>
+  <div class="tabs" role="tablist" aria-label="Which problem">
+    <button type="button" role="tab" id="tab-small" aria-controls="lp" aria-selected="true">Two unknowns, in a drawing</button>
+    <button type="button" role="tab" id="tab-fleet" aria-controls="lp" aria-selected="false">The whole fleet, nine unknowns</button>
+  </div>
+  <div id="lp" role="tabpanel" aria-labelledby="tab-small">
+    <div class="lpgrid">
+      <div>
+        <div class="formula left" id="lp-formula"></div>
+        <div class="sliders" id="lp-sliders"></div>
+      </div>
+      <figure class="chart" id="graphbox"><svg id="graph" viewBox="0 0 560 430" role="img" aria-label="The two unknowns, the constraints and the corners"></svg></figure>
+      <div id="lp-answer" hidden></div>
+    </div>
+    <div class="stepper">
+      <button class="button" id="prev" type="button">Step back</button>
+      <button class="button solid" id="next" type="button">Next step</button>
+      <span id="step-count"></span>
+      <p id="step-says" aria-live="polite"></p>
+    </div>
+    <div class="scroll"><table class="tableau" id="tableau"></table></div>
+    <div id="lp-prices"></div>
+  </div>
+</section>
+
+<section id="road">
+  <h2>Best on paper, or best on the road?</h2>
+  <p class="wide">A plan is worked out with average times. The road has potholes, rain and a customer who isn't ready. Here the plan on the desk is driven 400 times, each day with other bad luck.</p>
+  <div class="two">
+    <div>
+      <div class="sliders" id="road-sliders"></div>
+      <p class="big" id="road-says"></p>
+      <button class="button" id="surer" type="button">Put the surest plan on the desk</button>
+    </div>
+    <figure class="chart"><svg id="hist" viewBox="0 0 640 340" role="img" aria-label="When the last truck is back, over 400 made-up days"></svg><figcaption>When the last truck is back, over 400 days with made-up luck</figcaption></figure>
+  </div>
+  <div class="know">
+    <div><h3>In the equations</h3><ul><li>Kilometres and the kind of road</li><li>Weight, and how it burns diesel</li><li>Time to load, and the queue for it</li><li>Time to unload, by weight</li><li>Shops that close at 12:00</li><li>Wages, tyres and the truck itself</li></ul></div>
+    <div><h3>Guessed, and better when measured</h3><ul><li>Potholes and gravel: how much slower</li><li>Traffic at each hour</li><li>Rain</li><li>Customers who take longer than others</li><li>Breakdowns and tyres</li></ul></div>
+    <div><h3>Only people know</h3><ul><li>Which road was patched last week</li><li>Roadworks, a protest, a bridge that is too low</li><li>Where a big truck can't turn</li><li>The gate that opens at ten</li><li>The driver who knows the back way</li></ul></div>
+  </div>
+  <p class="wide">That is why the planner proposes and a dispatcher decides. The best model still leaves the last word to somebody who knows the road.</p>
+</section>
+</main>
+<footer><p>Made-up day, made-up prices. <a href="fleet-model.xlsx" download>The Excel file</a> has the nine-unknown model with every formula and Solver filled in.</p></footer>
+
+<div class="tip" id="tip" hidden></div>
+<svg width="0" height="0" class="icons" aria-hidden="true"><symbol id="i-download" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <path d="m7 10 5 5 5-5" /></symbol><symbol id="i-refresh-cw" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8" /> <path d="M21 3v5h-5" /> <path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16" /> <path d="M8 16H3v5" /></symbol><symbol id="i-settings" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" /></symbol><symbol id="i-play" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z" /></symbol><symbol id="i-pause" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="14" y="3" width="5" height="18" rx="1" /> <rect x="5" y="3" width="5" height="18" rx="1" /></symbol></svg>
+<noscript><p class="wide">This page calculates in your browser and needs JavaScript.</p></noscript>
+<script src="engine.js"></script><script src="simplex.js"></script><script src="known.js"></script><script src="charts.js"></script><script src="app.js"></script>
+</body>
+</html>
