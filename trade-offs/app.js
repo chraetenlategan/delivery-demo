@@ -15,7 +15,20 @@ let stops = [], trucks = [], lanes = [];
 const sameDay = () => !now.closed.length && Object.keys(E.DAY).every((k) => now.day[k] === E.DAY[k]);
 
 /* ---------- Asking the worker, one question at a time ---------- */
-const worker = new Worker("worker.js");
+const worker = startWorker();
+function startWorker() {
+  try { return new Worker("worker.js"); } catch { // a browser refuses this for a file opened by double-clicking, so the page does the search itself
+    return {
+      postMessage({ id, job, turns }) {
+        const say = (n, done) => this.onmessage({ data: { id, plan: E.solve({ ...job, turns: n }), done } });
+        setTimeout(() => { // first show that it is busy
+          if (job.starts && job.starts.length) say(0, !turns);
+          if (turns) setTimeout(() => say(turns, true), 50);
+        }, 50);
+      },
+    };
+  }
+}
 let asked = 0, working = false, waiting = null, answer = () => {};
 function ask(job, then) {
   waiting = { job, then };
