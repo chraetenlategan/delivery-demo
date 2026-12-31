@@ -1,6 +1,6 @@
 // The made-up day and the planner behind the trade-offs. Runs in a web worker, in the page and in Node.js (the tests).
 //
-// A plan is a list of trips for each truck. solve() ruins and recreates it, the same idea as captain/solver.js, but it
+// A plan is a list of trips for each truck. solve() ruins and recreates it, the same idea as in the real planner, but it
 // weighs eight goals at once: Z = sum of weight x (measure / normal measure), plus a lot for every order left behind.
 "use strict";
 (() => { // keeps its names to itself
